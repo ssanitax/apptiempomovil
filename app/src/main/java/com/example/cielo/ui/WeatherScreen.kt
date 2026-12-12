@@ -1,0 +1,220 @@
+package com.example.cielo.ui
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.cielo.R
+import com.example.cielo.domain.CurrentWeather
+import com.example.cielo.domain.DailyForecast
+import com.example.cielo.domain.Forecast
+import com.example.cielo.domain.Place
+import com.example.cielo.domain.WeatherCondition
+import com.example.cielo.ui.theme.CieloTheme
+import com.example.cielo.ui.theme.SunYellow
+import java.time.LocalDate
+import java.time.format.TextStyle
+import kotlin.math.roundToInt
+
+/** Punto de entrada de la pantalla: conecta el ViewModel con la UI. */
+@Composable
+fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewModel.Factory)) {
+    // Deja de recoger el flujo cuando la app pasa a segundo plano.
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    WeatherContent(state = state, onRetry = viewModel::refresh)
+}
+
+/** UI sin estado: solo pinta lo que recibe. Así se puede previsualizar. */
+@Composable
+fun WeatherContent(state: WeatherUiState, onRetry: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .padding(20.dp),
+        ) {
+            when (state) {
+                WeatherUiState.Loading -> LoadingState()
+                is WeatherUiState.Success -> ForecastState(state.forecast)
+                is WeatherUiState.Error -> ErrorState(state.messageRes, onRetry)
+                WeatherUiState.Empty -> EmptyState()
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoadingState() {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CircularProgressIndicator()
+        Spacer(Modifier.height(16.dp))
+        Text(stringResource(R.string.state_loading))
+    }
+}
+
+@Composable
+private fun ErrorState(@StringRes messageRes: Int, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(messageRes), textAlign = TextAlign.Center)
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
+    }
+}
+
+@Composable
+private fun EmptyState() {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(R.string.state_empty_title), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.state_empty_message), textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun ForecastState(forecast: Forecast) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        Text(
+            text = "◉ " + forecast.place.name,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Spacer(Modifier.height(16.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.temperature_value, forecast.current.temperatureC.roundToInt()),
+                fontSize = 72.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            Box(
+                Modifier
+                    .size(80.dp)
+                    .background(SunYellow, CircleShape),
+            )
+        }
+        Text(
+            text = stringResource(forecast.current.condition.labelRes),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(24.dp))
+        forecast.days.forEachIndexed { index, day ->
+            DayRow(day = day, isToday = index == 0)
+            Spacer(Modifier.height(8.dp))
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = stringResource(R.string.data_source),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun DayRow(day: DailyForecast, isToday: Boolean) {
+    // El nombre del día sale del idioma del sistema (Vie / Fri).
+    val locale = LocalConfiguration.current.locales[0]
+    val dayName = if (isToday) {
+        stringResource(R.string.day_today)
+    } else {
+        day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale).replaceFirstChar { it.titlecase(locale) }
+    }
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(dayName, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(
+                text = stringResource(R.string.rain_probability, day.rainProbability),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(R.string.temperature_value, day.maxTempC.roundToInt()),
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+// ---------- Previsualizaciones de los cuatro estados ----------
+
+private val previewForecast = Forecast(
+    place = Place.DEFAULT,
+    current = CurrentWeather(18.0, WeatherCondition.PARTLY_CLOUDY),
+    days = listOf(
+        DailyForecast(LocalDate.of(2026, 12, 17), 21.0, 11.0, 10, WeatherCondition.PARTLY_CLOUDY),
+        DailyForecast(LocalDate.of(2026, 12, 18), 17.0, 10.0, 80, WeatherCondition.RAIN),
+    ),
+)
+
+@Preview(showBackground = true)
+@Composable
+private fun SuccessPreview() = CieloTheme { WeatherContent(WeatherUiState.Success(previewForecast)) {} }
+
+@Preview(showBackground = true)
+@Composable
+private fun LoadingPreview() = CieloTheme { WeatherContent(WeatherUiState.Loading) {} }
+
+@Preview(showBackground = true)
+@Composable
+private fun ErrorPreview() = CieloTheme { WeatherContent(WeatherUiState.Error(R.string.error_generic)) {} }
+
+@Preview(showBackground = true, locale = "en")
+@Composable
+private fun EmptyPreview() = CieloTheme { WeatherContent(WeatherUiState.Empty) {} }

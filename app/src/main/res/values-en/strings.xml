@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cielo</string>
+
+    <!-- Screen states -->
+    <string name="state_loading">Loading the forecast…</string>
+    <string name="state_empty_title">No forecast</string>
+    <string name="state_empty_message">There is no weather data for this place yet.</string>
+    <string name="error_generic">The forecast could not be loaded.</string>
+    <string name="action_retry">Retry</string>
+
+    <!-- Forecast -->
+    <string name="temperature_value">%1$d°</string>
+    <string name="rain_probability">☂ %1$d %%</string>
+    <string name="day_today">Today</string>
+    <string name="data_source">Data: Open-Meteo.com</string>
+
+    <!-- Sky condition -->
+    <string name="condition_clear">Clear</string>
+    <string name="condition_partly_cloudy">Partly cloudy</string>
+    <string name="condition_cloudy">Cloudy</string>
+    <string name="condition_fog">Fog</string>
+    <string name="condition_drizzle">Drizzle</string>
+    <string name="condition_rain">Rain</string>
+    <string name="condition_snow">Snow</string>
+    <string name="condition_storm">Thunderstorm</string>
+    <string name="condition_unknown">Unknown</string>
+</resources>

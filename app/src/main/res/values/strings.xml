@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cielo</string>
+
+    <!-- Estados de la pantalla -->
+    <string name="state_loading">Cargando la previsión…</string>
+    <string name="state_empty_title">Sin previsión</string>
+    <string name="state_empty_message">Todavía no hay datos del tiempo para este sitio.</string>
+    <string name="error_generic">No se ha podido cargar la previsión.</string>
+    <string name="action_retry">Reintentar</string>
+
+    <!-- Previsión -->
+    <string name="temperature_value">%1$d°</string>
+    <string name="rain_probability">☂ %1$d %%</string>
+    <string name="day_today">Hoy</string>
+    <string name="data_source">Datos: Open-Meteo.com</string>
+
+    <!-- Estado del cielo -->
+    <string name="condition_clear">Despejado</string>
+    <string name="condition_partly_cloudy">Parcialmente nuboso</string>
+    <string name="condition_cloudy">Nublado</string>
+    <string name="condition_fog">Niebla</string>
+    <string name="condition_drizzle">Llovizna</string>
+    <string name="condition_rain">Lluvia</string>
+    <string name="condition_snow">Nieve</string>
+    <string name="condition_storm">Tormenta</string>
+    <string name="condition_unknown">Desconocido</string>
+</resources>
