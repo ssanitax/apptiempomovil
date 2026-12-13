@@ -1,0 +1,43 @@
+package com.example.cielo.data
+
+import com.example.cielo.data.remote.ForecastResponse
+import com.example.cielo.data.remote.OpenMeteoApi
+import com.example.cielo.domain.CurrentWeather
+import com.example.cielo.domain.DailyForecast
+import com.example.cielo.domain.Forecast
+import com.example.cielo.domain.Place
+import com.example.cielo.domain.WeatherCondition
+import java.time.LocalDate
+
+/** Repositorio real: pide la previsión a Open-Meteo y la pasa a modelos propios. */
+class OpenMeteoWeatherRepository(
+    private val api: OpenMeteoApi,
+) : WeatherRepository {
+
+    // Retrofit ya ejecuta las funciones suspend fuera del hilo principal.
+    override suspend fun getForecast(place: Place): Forecast =
+        api.getForecast(place.latitude, place.longitude).toDomain(place)
+}
+
+/** DTO → dominio. Pasa las «columnas» de Open-Meteo a una lista de días. */
+internal fun ForecastResponse.toDomain(place: Place): Forecast {
+    val days = daily.time.indices.mapNotNull { i ->
+        val max = daily.maxTemp.getOrNull(i) ?: return@mapNotNull null
+        val min = daily.minTemp.getOrNull(i) ?: return@mapNotNull null
+        DailyForecast(
+            date = LocalDate.parse(daily.time[i]),
+            maxTempC = max,
+            minTempC = min,
+            rainProbability = daily.rainProbability.getOrNull(i) ?: 0,
+            condition = WeatherCondition.fromWmoCode(daily.weatherCode.getOrNull(i)),
+        )
+    }
+    return Forecast(
+        place = place,
+        current = CurrentWeather(
+            temperatureC = current.temperature,
+            condition = WeatherCondition.fromWmoCode(current.weatherCode),
+        ),
+        days = days,
+    )
+}

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.cielo.CieloApplication
+import com.example.cielo.R
 import com.example.cielo.data.WeatherRepository
 import com.example.cielo.domain.Place
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,11 +35,15 @@ class WeatherViewModel(
     fun refresh() {
         _uiState.value = WeatherUiState.Loading
         viewModelScope.launch {
-            val forecast = repository.getForecast(place)
-            _uiState.value = if (forecast == null || forecast.days.isEmpty()) {
-                WeatherUiState.Empty
-            } else {
-                WeatherUiState.Success(forecast)
+            try {
+                val forecast = repository.getForecast(place)
+                _uiState.value = if (forecast == null || forecast.days.isEmpty()) {
+                    WeatherUiState.Empty
+                } else {
+                    WeatherUiState.Success(forecast)
+                }
+            } catch (e: Exception) {
+                _uiState.value = WeatherUiState.Error(R.string.error_generic)
             }
         }
     }

@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    // Genera los serializadores de las clases @Serializable (respuesta JSON).
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -47,6 +49,13 @@ dependencies {
     // viewModel() dentro de composables y collectAsStateWithLifecycle().
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+
+    // Red: Retrofit define la API, OkHttp hace las peticiones y
+    // kotlinx.serialization convierte el JSON en clases Kotlin.
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
+    implementation(libs.okhttp.logging.interceptor)
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
 }

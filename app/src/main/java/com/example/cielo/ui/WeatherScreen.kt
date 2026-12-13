@@ -1,7 +1,6 @@
 package com.example.cielo.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,8 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -43,7 +42,6 @@ import com.example.cielo.domain.Forecast
 import com.example.cielo.domain.Place
 import com.example.cielo.domain.WeatherCondition
 import com.example.cielo.ui.theme.CieloTheme
-import com.example.cielo.ui.theme.SunYellow
 import java.time.LocalDate
 import java.time.format.TextStyle
 import kotlin.math.roundToInt
@@ -135,11 +133,7 @@ private fun ForecastState(forecast: Forecast) {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
-            Box(
-                Modifier
-                    .size(80.dp)
-                    .background(SunYellow, CircleShape),
-            )
+            WeatherIcon(forecast.current.condition, Modifier.size(96.dp))
         }
         Text(
             text = stringResource(forecast.current.condition.labelRes),
@@ -179,6 +173,8 @@ private fun DayRow(day: DailyForecast, isToday: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(dayName, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            WeatherIcon(day.condition, Modifier.size(28.dp))
+            Spacer(Modifier.width(12.dp))
             Text(
                 text = stringResource(R.string.rain_probability, day.rainProbability),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
