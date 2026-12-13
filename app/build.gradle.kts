@@ -33,6 +33,8 @@ android {
     }
     buildFeatures {
         compose = true
+        // Genera BuildConfig.DEBUG para activar los logs de red solo en debug.
+        buildConfig = true
     }
 }
 

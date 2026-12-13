@@ -7,6 +7,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.cielo.CieloApplication
 import com.example.cielo.R
+import com.example.cielo.data.DataError
+import com.example.cielo.data.DataResult
 import com.example.cielo.data.WeatherRepository
 import com.example.cielo.domain.Place
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,18 +34,16 @@ class WeatherViewModel(
         refresh()
     }
 
+    /** Carga (o recarga) la previsión. Reintentar también pasa por aquí. */
     fun refresh() {
+        // Siempre se vuelve a «cargando», también al reintentar tras un error.
         _uiState.value = WeatherUiState.Loading
         viewModelScope.launch {
-            try {
-                val forecast = repository.getForecast(place)
-                _uiState.value = if (forecast == null || forecast.days.isEmpty()) {
-                    WeatherUiState.Empty
-                } else {
-                    WeatherUiState.Success(forecast)
-                }
-            } catch (e: Exception) {
-                _uiState.value = WeatherUiState.Error(R.string.error_generic)
+            _uiState.value = when (val result = repository.getForecast(place)) {
+                is DataResult.Success ->
+                    if (result.data.days.isEmpty()) WeatherUiState.Empty
+                    else WeatherUiState.Success(result.data)
+                is DataResult.Failure -> WeatherUiState.Error(result.error.messageRes())
             }
         }
     }
@@ -57,4 +57,13 @@ class WeatherViewModel(
             }
         }
     }
+}
+
+/** Un mensaje distinto, y útil, para cada tipo de fallo. */
+private fun DataError.messageRes(): Int = when (this) {
+    DataError.NO_CONNECTION -> R.string.error_no_connection
+    DataError.TIMEOUT -> R.string.error_timeout
+    DataError.SERVER -> R.string.error_server
+    DataError.MALFORMED_RESPONSE -> R.string.error_malformed
+    DataError.COMMUNICATION -> R.string.error_communication
 }

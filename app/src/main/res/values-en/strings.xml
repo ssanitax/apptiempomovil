@@ -6,7 +6,12 @@
     <string name="state_loading">Loading the forecast…</string>
     <string name="state_empty_title">No forecast</string>
     <string name="state_empty_message">There is no weather data for this place yet.</string>
-    <string name="error_generic">The forecast could not be loaded.</string>
+    <string name="error_title">Something went wrong</string>
+    <string name="error_no_connection">No Internet connection. Check your Wi-Fi or mobile data and try again.</string>
+    <string name="error_timeout">The weather server is taking too long to answer. Try again in a few seconds.</string>
+    <string name="error_server">The weather service is not available right now. Please try again later.</string>
+    <string name="error_malformed">We received weather data we could not understand. Please try again later.</string>
+    <string name="error_communication">Could not talk to the server securely. Please try again.</string>
     <string name="action_retry">Retry</string>
 
     <!-- Forecast -->

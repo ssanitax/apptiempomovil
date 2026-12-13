@@ -2,6 +2,7 @@ package com.example.cielo.data
 
 import com.example.cielo.data.remote.ForecastResponse
 import com.example.cielo.data.remote.OpenMeteoApi
+import com.example.cielo.data.remote.safeApiCall
 import com.example.cielo.domain.CurrentWeather
 import com.example.cielo.domain.DailyForecast
 import com.example.cielo.domain.Forecast
@@ -15,8 +16,9 @@ class OpenMeteoWeatherRepository(
 ) : WeatherRepository {
 
     // Retrofit ya ejecuta las funciones suspend fuera del hilo principal.
-    override suspend fun getForecast(place: Place): Forecast =
+    override suspend fun getForecast(place: Place): DataResult<Forecast> = safeApiCall {
         api.getForecast(place.latitude, place.longitude).toDomain(place)
+    }
 }
 
 /** DTO → dominio. Pasa las «columnas» de Open-Meteo a una lista de días. */

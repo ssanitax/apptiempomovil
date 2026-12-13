@@ -22,3 +22,12 @@ Todos siguen la estructura de la tarea: **Contexto · Tarea · Restricciones · 
 >
 > **Formato:** Solo los ficheros nuevos o cambiados con su ruta, las dependencias nuevas y el cambio del manifiesto.
 
+## Paso 3 · Errores
+
+> **Contexto:** App del tiempo Cielo (Kotlin, Compose, MVVM). El `OpenMeteoWeatherRepository` llama a Open-Meteo con Retrofit + OkHttp y el ViewModel expone `WeatherUiState` (Loading, Success, Error(@StringRes), Empty). Ahora mismo cualquier fallo muestra el mismo mensaje.
+>
+> **Tarea:** Distingue cuatro casos: sin conexión, tiempo agotado, error del servidor y respuesta mal formada. Cada uno con su mensaje en `strings.xml` (es y en) y un botón Reintentar que vuelva al estado cargando. Configura los timeouts de OkHttp y añade logs de red solo en debug. Explícame qué excepción o respuesta corresponde a cada caso.
+>
+> **Restricciones:** Nada de `catch (e: Exception)` genérico. Los errores se convierten en un tipo propio en la capa de datos; el ViewModel no ve excepciones de Retrofit. Sin librerías nuevas.
+>
+> **Formato:** Solo los cambios con la ruta de cada fichero y una tabla excepción → caso.

@@ -94,6 +94,12 @@ private fun ErrorState(@StringRes messageRes: Int, onRetry: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Text(
+            stringResource(R.string.error_title),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(Modifier.height(8.dp))
         Text(stringResource(messageRes), textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
         Button(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
@@ -209,7 +215,7 @@ private fun LoadingPreview() = CieloTheme { WeatherContent(WeatherUiState.Loadin
 
 @Preview(showBackground = true)
 @Composable
-private fun ErrorPreview() = CieloTheme { WeatherContent(WeatherUiState.Error(R.string.error_generic)) {} }
+private fun ErrorPreview() = CieloTheme { WeatherContent(WeatherUiState.Error(R.string.error_no_connection)) {} }
 
 @Preview(showBackground = true, locale = "en")
 @Composable

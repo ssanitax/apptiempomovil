@@ -5,9 +5,9 @@ import com.example.cielo.domain.Place
 
 /**
  * Única puerta de entrada a los datos del tiempo. El ViewModel solo conoce
- * esta interfaz: no sabe si los datos son falsos, de la red o de una caché.
+ * esta interfaz: no sabe si los datos vienen de la red o de una caché.
  */
 interface WeatherRepository {
-    /** Devuelve la previsión del sitio, o null si no hay datos. */
-    suspend fun getForecast(place: Place): Forecast?
+    /** Devuelve la previsión del sitio o el motivo por el que no se pudo obtener. */
+    suspend fun getForecast(place: Place): DataResult<Forecast>
 }

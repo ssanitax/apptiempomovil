@@ -6,7 +6,12 @@
     <string name="state_loading">Cargando la previsión…</string>
     <string name="state_empty_title">Sin previsión</string>
     <string name="state_empty_message">Todavía no hay datos del tiempo para este sitio.</string>
-    <string name="error_generic">No se ha podido cargar la previsión.</string>
+    <string name="error_title">Algo ha fallado</string>
+    <string name="error_no_connection">No hay conexión a Internet. Revisa el Wi-Fi o los datos móviles y vuelve a intentarlo.</string>
+    <string name="error_timeout">El servidor del tiempo está tardando demasiado en responder. Prueba otra vez en unos segundos.</string>
+    <string name="error_server">El servicio del tiempo no está disponible ahora mismo. Inténtalo más tarde.</string>
+    <string name="error_malformed">Hemos recibido datos del tiempo que no entendemos. Inténtalo más tarde.</string>
+    <string name="error_communication">No se ha podido comunicar con el servidor de forma segura. Inténtalo de nuevo.</string>
     <string name="action_retry">Reintentar</string>
 
     <!-- Previsión -->
