@@ -10,4 +10,7 @@ import com.example.cielo.domain.Place
 interface WeatherRepository {
     /** Devuelve la previsión del sitio o el motivo por el que no se pudo obtener. */
     suspend fun getForecast(place: Place): DataResult<Forecast>
+
+    /** Busca una ciudad por nombre. Success(null) = no existe ninguna con ese nombre. */
+    suspend fun findPlace(query: String): DataResult<Place?>
 }

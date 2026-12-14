@@ -1,5 +1,6 @@
 package com.example.cielo.ui
 
+import android.annotation.SuppressLint
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -10,10 +11,14 @@ import com.example.cielo.R
 import com.example.cielo.data.DataError
 import com.example.cielo.data.DataResult
 import com.example.cielo.data.WeatherRepository
+import com.example.cielo.data.location.LocationRepository
+import com.example.cielo.domain.CityQuery
 import com.example.cielo.domain.Place
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -22,23 +27,30 @@ import kotlinx.coroutines.launch
  */
 class WeatherViewModel(
     private val repository: WeatherRepository,
+    private val locationRepository: LocationRepository,
 ) : ViewModel() {
 
     // Mutable solo aquí dentro; hacia fuera, solo lectura.
     private val _uiState = MutableStateFlow<WeatherUiState>(WeatherUiState.Loading)
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
 
+    private val _placeState = MutableStateFlow(PlaceUiState())
+    val placeState: StateFlow<PlaceUiState> = _placeState.asStateFlow()
+
     private var place: Place = Place.DEFAULT
+    private var loadJob: Job? = null
 
     init {
         refresh()
     }
 
-    /** Carga (o recarga) la previsión. Reintentar también pasa por aquí. */
+    /** Carga (o recarga) la previsión del sitio actual. Reintentar también pasa por aquí. */
     fun refresh() {
+        // Si había una carga en marcha (p. ej. de otra ciudad), se cancela.
+        loadJob?.cancel()
         // Siempre se vuelve a «cargando», también al reintentar tras un error.
         _uiState.value = WeatherUiState.Loading
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             _uiState.value = when (val result = repository.getForecast(place)) {
                 is DataResult.Success ->
                     if (result.data.days.isEmpty()) WeatherUiState.Empty
@@ -48,12 +60,67 @@ class WeatherViewModel(
         }
     }
 
+    /** Busca una ciudad. El texto se valida antes de llamar a la API. */
+    fun searchCity(rawQuery: String) {
+        val invalid = CityQuery.validate(rawQuery)
+        if (invalid != null) {
+            _placeState.update { it.copy(message = invalid) }
+            return
+        }
+        _placeState.update { it.copy(isBusy = true, message = null) }
+        viewModelScope.launch {
+            when (val result = repository.findPlace(rawQuery.trim())) {
+                is DataResult.Success -> {
+                    val found = result.data
+                    if (found == null) {
+                        _placeState.update { it.copy(isBusy = false, message = R.string.search_not_found) }
+                    } else {
+                        _placeState.update { it.copy(isBusy = false) }
+                        changePlace(found)
+                    }
+                }
+                is DataResult.Failure ->
+                    _placeState.update { it.copy(isBusy = false, message = result.error.messageRes()) }
+            }
+        }
+    }
+
+    /** La UI solo lo llama después de comprobar que el permiso está concedido. */
+    @SuppressLint("MissingPermission")
+    fun onLocationPermissionGranted() {
+        _placeState.update { it.copy(isBusy = true, message = null, permissionPermanentlyDenied = false) }
+        viewModelScope.launch {
+            val current = locationRepository.currentPlace()
+            if (current == null) {
+                _placeState.update { it.copy(isBusy = false, message = R.string.location_unavailable) }
+            } else {
+                _placeState.update { it.copy(isBusy = false) }
+                changePlace(current)
+            }
+        }
+    }
+
+    /** Sin permiso la app sigue funcionando: se puede buscar una ciudad a mano. */
+    fun onLocationPermissionDenied(permanently: Boolean) {
+        _placeState.update {
+            it.copy(
+                message = if (permanently) R.string.location_denied_permanently else R.string.location_denied,
+                permissionPermanentlyDenied = permanently,
+            )
+        }
+    }
+
+    private fun changePlace(newPlace: Place) {
+        place = newPlace
+        refresh()
+    }
+
     companion object {
-        /** Le pasa al ViewModel el repositorio del contenedor de la app. */
+        /** Le pasa al ViewModel los repositorios del contenedor de la app. */
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as CieloApplication
-                WeatherViewModel(app.container.weatherRepository)
+                WeatherViewModel(app.container.weatherRepository, app.container.locationRepository)
             }
         }
     }

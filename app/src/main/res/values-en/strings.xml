@@ -14,6 +14,24 @@
     <string name="error_communication">Could not talk to the server securely. Please try again.</string>
     <string name="action_retry">Retry</string>
 
+    <!-- Buscador y ubicación -->
+    <string name="search_hint">Search city</string>
+    <string name="action_search">Search</string>
+    <string name="action_use_my_location">Use my location</string>
+    <string name="my_location">My location</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_not_now">Not now</string>
+    <string name="search_error_empty">Type the name of a city.</string>
+    <string name="search_error_too_short">The name is too short.</string>
+    <string name="search_error_too_long">The name is too long.</string>
+    <string name="search_error_invalid_chars">Use only letters, spaces, hyphens or apostrophes.</string>
+    <string name="search_not_found">We could not find a city with that name.</string>
+    <string name="location_rationale_title">Use your location?</string>
+    <string name="location_rationale_message">Cielo uses your approximate location only to show the weather where you are. It is not stored or shared. If you prefer not to, you can search for a city.</string>
+    <string name="location_denied">No location permission. You can search for a city.</string>
+    <string name="location_denied_permanently">You denied location access. You can search for a city or turn it on in the app settings.</string>
+    <string name="location_unavailable">Could not get your location. Check that location is turned on.</string>
+
     <!-- Forecast -->
     <string name="temperature_value">%1$d°</string>
     <string name="rain_probability">☂ %1$d %%</string>

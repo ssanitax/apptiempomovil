@@ -59,5 +59,8 @@ dependencies {
     implementation(libs.okhttp.logging.interceptor)
     implementation(libs.kotlinx.serialization.json)
 
+    // Ubicación: Fused Location Provider de Google Play Services.
+    implementation(libs.play.services.location)
+
     testImplementation(libs.junit)
 }

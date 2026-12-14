@@ -1,8 +1,13 @@
 package com.example.cielo
 
+import android.content.Context
+import android.util.Log
 import com.example.cielo.data.OpenMeteoWeatherRepository
 import com.example.cielo.data.WeatherRepository
+import com.example.cielo.data.location.LocationRepository
+import com.example.cielo.data.remote.GeocodingApi
 import com.example.cielo.data.remote.OpenMeteoApi
+import com.example.cielo.data.remote.redactSensitiveQuery
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -15,7 +20,7 @@ import java.util.concurrent.TimeUnit
  * Inyección de dependencias manual: crea una sola vez los objetos que
  * comparte toda la app. Vive en [CieloApplication].
  */
-class AppContainer {
+class AppContainer(context: Context) {
 
     // ignoreUnknownKeys: Open-Meteo manda más campos de los que modelamos.
     private val json = Json { ignoreUnknownKeys = true }
@@ -27,21 +32,30 @@ class AppContainer {
         .writeTimeout(10, TimeUnit.SECONDS)
         .callTimeout(25, TimeUnit.SECONDS) // la llamada completa
         .apply {
-            // Logs de red solo en debug: en release no se añade el interceptor.
+            // Logs de red solo en debug, y sin coordenadas ni ciudad buscada.
             if (BuildConfig.DEBUG) {
-                addInterceptor(
-                    HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC },
-                )
+                val logger = HttpLoggingInterceptor { message ->
+                    Log.d("CieloHttp", redactSensitiveQuery(message))
+                }
+                addInterceptor(logger.apply { level = HttpLoggingInterceptor.Level.BASIC })
             }
         }
         .build()
 
-    private val retrofit = Retrofit.Builder()
-        .baseUrl(OpenMeteoApi.BASE_URL)
+    private val converter = json.asConverterFactory("application/json".toMediaType())
+
+    // Un Retrofit por URL base; los dos comparten el mismo OkHttpClient (y su caché de conexiones).
+    private fun retrofit(baseUrl: String): Retrofit = Retrofit.Builder()
+        .baseUrl(baseUrl)
         .client(okHttpClient)
-        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .addConverterFactory(converter)
         .build()
 
-    val weatherRepository: WeatherRepository =
-        OpenMeteoWeatherRepository(retrofit.create(OpenMeteoApi::class.java))
+    val weatherRepository: WeatherRepository = OpenMeteoWeatherRepository(
+        api = retrofit(OpenMeteoApi.BASE_URL).create(OpenMeteoApi::class.java),
+        geocodingApi = retrofit(GeocodingApi.BASE_URL).create(GeocodingApi::class.java),
+    )
+
+    // applicationContext: el contenedor vive más que cualquier Activity.
+    val locationRepository = LocationRepository(context.applicationContext)
 }

@@ -16,6 +16,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import com.example.cielo.domain.CityQuery
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -51,25 +61,100 @@ import kotlin.math.roundToInt
 fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewModel.Factory)) {
     // Deja de recoger el flujo cuando la app pasa a segundo plano.
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    WeatherContent(state = state, onRetry = viewModel::refresh)
+    val placeState by viewModel.placeState.collectAsStateWithLifecycle()
+
+    // El permiso se pide al pulsar el botón, no al abrir la app.
+    val useMyLocation = rememberLocationPermissionAction(
+        onGranted = viewModel::onLocationPermissionGranted,
+        onDenied = viewModel::onLocationPermissionDenied,
+    )
+
+    WeatherContent(
+        state = state,
+        placeState = placeState,
+        onRetry = viewModel::refresh,
+        onSearch = viewModel::searchCity,
+        onUseMyLocation = useMyLocation,
+    )
 }
 
 /** UI sin estado: solo pinta lo que recibe. Así se puede previsualizar. */
 @Composable
-fun WeatherContent(state: WeatherUiState, onRetry: () -> Unit) {
+fun WeatherContent(
+    state: WeatherUiState,
+    placeState: PlaceUiState,
+    onRetry: () -> Unit,
+    onSearch: (String) -> Unit,
+    onUseMyLocation: () -> Unit,
+) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
                 .padding(20.dp),
         ) {
-            when (state) {
-                WeatherUiState.Loading -> LoadingState()
-                is WeatherUiState.Success -> ForecastState(state.forecast)
-                is WeatherUiState.Error -> ErrorState(state.messageRes, onRetry)
-                WeatherUiState.Empty -> EmptyState()
+            PlaceBar(placeState, onSearch, onUseMyLocation)
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.weight(1f)) {
+                when (state) {
+                    WeatherUiState.Loading -> LoadingState()
+                    is WeatherUiState.Success -> ForecastState(state.forecast)
+                    is WeatherUiState.Error -> ErrorState(state.messageRes, onRetry)
+                    WeatherUiState.Empty -> EmptyState()
+                }
             }
+        }
+    }
+}
+
+/** Buscador de ciudad + botón de ubicación + mensaje. */
+@Composable
+private fun PlaceBar(
+    placeState: PlaceUiState,
+    onSearch: (String) -> Unit,
+    onUseMyLocation: () -> Unit,
+) {
+    // rememberSaveable: el texto escrito sobrevive al girar la pantalla.
+    var query by rememberSaveable { mutableStateOf("") }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val search = {
+        keyboard?.hide()
+        onSearch(query)
+    }
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = query,
+                // Corta en el máximo permitido: no se puede escribir más.
+                onValueChange = { query = it.take(CityQuery.MAX_LENGTH) },
+                label = { Text(stringResource(R.string.search_hint)) },
+                singleLine = true,
+                isError = placeState.message != null && !placeState.permissionPermanentlyDenied,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { search() }),
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = search, enabled = !placeState.isBusy) {
+                Text(stringResource(R.string.action_search))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onUseMyLocation,
+            enabled = !placeState.isBusy,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.action_use_my_location))
+        }
+        placeState.message?.let {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(it),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }
@@ -127,7 +212,7 @@ private fun ForecastState(forecast: Forecast) {
             .verticalScroll(rememberScrollState()),
     ) {
         Text(
-            text = "◉ " + forecast.place.name,
+            text = "◉ " + (forecast.place.name ?: stringResource(R.string.my_location)),
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.titleMedium,
         )
@@ -207,16 +292,22 @@ private val previewForecast = Forecast(
 
 @Preview(showBackground = true)
 @Composable
-private fun SuccessPreview() = CieloTheme { WeatherContent(WeatherUiState.Success(previewForecast)) {} }
+private fun SuccessPreview() = CieloTheme { WeatherContent(WeatherUiState.Success(previewForecast), PlaceUiState(), {}, {}, {}) }
 
 @Preview(showBackground = true)
 @Composable
-private fun LoadingPreview() = CieloTheme { WeatherContent(WeatherUiState.Loading) {} }
+private fun LoadingPreview() = CieloTheme { WeatherContent(WeatherUiState.Loading, PlaceUiState(), {}, {}, {}) }
 
 @Preview(showBackground = true)
 @Composable
-private fun ErrorPreview() = CieloTheme { WeatherContent(WeatherUiState.Error(R.string.error_no_connection)) {} }
+private fun ErrorPreview() = CieloTheme {
+    WeatherContent(
+        WeatherUiState.Error(R.string.error_no_connection),
+        PlaceUiState(message = R.string.location_denied),
+        {}, {}, {},
+    )
+}
 
 @Preview(showBackground = true, locale = "en")
 @Composable
-private fun EmptyPreview() = CieloTheme { WeatherContent(WeatherUiState.Empty) {} }
+private fun EmptyPreview() = CieloTheme { WeatherContent(WeatherUiState.Empty, PlaceUiState(), {}, {}, {}) }

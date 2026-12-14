@@ -31,3 +31,13 @@ Todos siguen la estructura de la tarea: **Contexto · Tarea · Restricciones · 
 > **Restricciones:** Nada de `catch (e: Exception)` genérico. Los errores se convierten en un tipo propio en la capa de datos; el ViewModel no ve excepciones de Retrofit. Sin librerías nuevas.
 >
 > **Formato:** Solo los cambios con la ruta de cada fichero y una tabla excepción → caso.
+
+## Paso 4 · Ubicación
+
+> **Contexto:** App del tiempo Cielo (Kotlin, Compose, MVVM). El `WeatherViewModel` pide la previsión al `WeatherRepository` (Retrofit, Open-Meteo) para unas coordenadas fijas y los errores ya se distinguen con `DataResult`/`DataError`.
+>
+> **Tarea:** Que se pueda ver el tiempo de donde estoy con el Fused Location Provider y, como alternativa, buscar una ciudad con la API de geocoding de Open-Meteo. Necesito: botón «Usar mi ubicación», un diálogo propio que explique para qué se usa antes de pedir el permiso, un campo de texto con botón Buscar y un mensaje bajo el buscador.
+>
+> **Restricciones:** El permiso mínimo que baste para dar el tiempo, pedido en tiempo de ejecución al pulsar el botón, nunca al abrir. Si lo deniega, la app sigue funcionando. Validar el texto (vacío, longitud) antes de llamar a la API. La ubicación no puede salir en Logcat. Sin librerías de permisos de terceros.
+>
+> **Formato:** Solo los cambios con la ruta, el cambio del manifiesto justificando el permiso y qué pasa si el usuario lo deniega dos veces.

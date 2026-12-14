@@ -2,9 +2,12 @@ package com.example.cielo.domain
 
 import java.time.LocalDate
 
-/** Un sitio del que pedimos el tiempo: nombre visible y coordenadas. */
+/**
+ * Un sitio del que pedimos el tiempo: nombre visible y coordenadas.
+ * [name] es null cuando es la ubicación del usuario y no sabemos el nombre.
+ */
 data class Place(
-    val name: String,
+    val name: String?,
     val latitude: Double,
     val longitude: Double,
 ) {
