@@ -36,6 +36,13 @@
     <string name="temperature_value">%1$d°</string>
     <string name="rain_probability">☂ %1$d %%</string>
     <string name="day_today">Hoy</string>
+    <string name="action_share">Compartir</string>
+    <string name="action_open_map">Ver en el mapa</string>
+    <string name="action_open_settings">Abrir ajustes de la app</string>
+    <string name="share_chooser_title">Compartir la previsión con…</string>
+    <string name="share_text">El tiempo en %1$s: %2$s, %3$s. Mañana: máx. %4$s y %5$d %% de probabilidad de lluvia. (Cielo · datos de Open-Meteo.com)</string>
+    <string name="share_text_today_only">El tiempo en %1$s: %2$s, %3$s. (Cielo · datos de Open-Meteo.com)</string>
+    <string name="error_no_maps_app">No hay ninguna app de mapas instalada.</string>
     <string name="data_source">Datos: Open-Meteo.com</string>
 
     <!-- Estado del cielo -->

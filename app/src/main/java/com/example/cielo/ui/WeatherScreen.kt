@@ -32,11 +32,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -69,12 +71,16 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
         onDenied = viewModel::onLocationPermissionDenied,
     )
 
+    val context = LocalContext.current
     WeatherContent(
         state = state,
         placeState = placeState,
         onRetry = viewModel::refresh,
         onSearch = viewModel::searchCity,
         onUseMyLocation = useMyLocation,
+        onOpenSettings = context::openAppSettings,
+        onShare = { forecast -> context.shareText(context.buildShareText(forecast)) },
+        onOpenMap = context::openInMaps,
     )
 }
 
@@ -86,6 +92,9 @@ fun WeatherContent(
     onRetry: () -> Unit,
     onSearch: (String) -> Unit,
     onUseMyLocation: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onShare: (Forecast) -> Unit,
+    onOpenMap: (Place) -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
@@ -94,12 +103,12 @@ fun WeatherContent(
                 .safeDrawingPadding()
                 .padding(20.dp),
         ) {
-            PlaceBar(placeState, onSearch, onUseMyLocation)
+            PlaceBar(placeState, onSearch, onUseMyLocation, onOpenSettings)
             Spacer(Modifier.height(16.dp))
             Box(Modifier.weight(1f)) {
                 when (state) {
                     WeatherUiState.Loading -> LoadingState()
-                    is WeatherUiState.Success -> ForecastState(state.forecast)
+                    is WeatherUiState.Success -> ForecastState(state.forecast, onShare, onOpenMap)
                     is WeatherUiState.Error -> ErrorState(state.messageRes, onRetry)
                     WeatherUiState.Empty -> EmptyState()
                 }
@@ -114,6 +123,7 @@ private fun PlaceBar(
     placeState: PlaceUiState,
     onSearch: (String) -> Unit,
     onUseMyLocation: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     // rememberSaveable: el texto escrito sobrevive al girar la pantalla.
     var query by rememberSaveable { mutableStateOf("") }
@@ -155,6 +165,12 @@ private fun PlaceBar(
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
             )
+        }
+        // Denegado «para siempre»: el sistema ya no pregunta, solo queda ir a Ajustes.
+        if (placeState.permissionPermanentlyDenied) {
+            TextButton(onClick = onOpenSettings) {
+                Text(stringResource(R.string.action_open_settings))
+            }
         }
     }
 }
@@ -205,7 +221,11 @@ private fun EmptyState() {
 }
 
 @Composable
-private fun ForecastState(forecast: Forecast) {
+private fun ForecastState(
+    forecast: Forecast,
+    onShare: (Forecast) -> Unit,
+    onOpenMap: (Place) -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -234,6 +254,15 @@ private fun ForecastState(forecast: Forecast) {
         forecast.days.forEachIndexed { index, day ->
             DayRow(day = day, isToday = index == 0)
             Spacer(Modifier.height(8.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = { onShare(forecast) }, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.action_share))
+            }
+            OutlinedButton(onClick = { onOpenMap(forecast.place) }, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.action_open_map))
+            }
         }
         Spacer(Modifier.height(16.dp))
         Text(
@@ -292,22 +321,22 @@ private val previewForecast = Forecast(
 
 @Preview(showBackground = true)
 @Composable
-private fun SuccessPreview() = CieloTheme { WeatherContent(WeatherUiState.Success(previewForecast), PlaceUiState(), {}, {}, {}) }
+private fun SuccessPreview() = CieloTheme { WeatherContent(WeatherUiState.Success(previewForecast), PlaceUiState(), {}, {}, {}, {}, {}, {}) }
 
 @Preview(showBackground = true)
 @Composable
-private fun LoadingPreview() = CieloTheme { WeatherContent(WeatherUiState.Loading, PlaceUiState(), {}, {}, {}) }
+private fun LoadingPreview() = CieloTheme { WeatherContent(WeatherUiState.Loading, PlaceUiState(), {}, {}, {}, {}, {}, {}) }
 
 @Preview(showBackground = true)
 @Composable
 private fun ErrorPreview() = CieloTheme {
     WeatherContent(
         WeatherUiState.Error(R.string.error_no_connection),
-        PlaceUiState(message = R.string.location_denied),
-        {}, {}, {},
+        PlaceUiState(message = R.string.location_denied_permanently, permissionPermanentlyDenied = true),
+        {}, {}, {}, {}, {}, {},
     )
 }
 
 @Preview(showBackground = true, locale = "en")
 @Composable
-private fun EmptyPreview() = CieloTheme { WeatherContent(WeatherUiState.Empty, PlaceUiState(), {}, {}, {}) }
+private fun EmptyPreview() = CieloTheme { WeatherContent(WeatherUiState.Empty, PlaceUiState(), {}, {}, {}, {}, {}, {}) }

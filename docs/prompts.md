@@ -41,3 +41,13 @@ Todos siguen la estructura de la tarea: **Contexto · Tarea · Restricciones · 
 > **Restricciones:** El permiso mínimo que baste para dar el tiempo, pedido en tiempo de ejecución al pulsar el botón, nunca al abrir. Si lo deniega, la app sigue funcionando. Validar el texto (vacío, longitud) antes de llamar a la API. La ubicación no puede salir en Logcat. Sin librerías de permisos de terceros.
 >
 > **Formato:** Solo los cambios con la ruta, el cambio del manifiesto justificando el permiso y qué pasa si el usuario lo deniega dos veces.
+
+## Paso 5 · Intents
+
+> **Contexto:** App del tiempo Cielo (Kotlin, Compose, MVVM). La pantalla muestra la previsión de un `Place` (nombre opcional + coordenadas). El `PlaceUiState` ya indica si el permiso de ubicación se denegó para siempre.
+>
+> **Tarea:** Añade bajo la lista de días un botón Compartir que mande un resumen del día con el selector de apps del sistema y un botón Ver en el mapa que abra el sitio en la app de mapas del usuario. Si el permiso de ubicación se denegó para siempre, un botón que lleve a los ajustes de la app.
+>
+> **Restricciones:** Intents del sistema, sin SDK de mapas. El texto compartido sale de `strings.xml` con argumentos. Comparte solo lo necesario. Si no hay app de mapas, la app no se puede cerrar.
+>
+> **Formato:** Solo los cambios con su ruta y qué tipo de intent es cada uno.

@@ -36,6 +36,13 @@
     <string name="temperature_value">%1$d°</string>
     <string name="rain_probability">☂ %1$d %%</string>
     <string name="day_today">Today</string>
+    <string name="action_share">Share</string>
+    <string name="action_open_map">View on map</string>
+    <string name="action_open_settings">Open app settings</string>
+    <string name="share_chooser_title">Share the forecast with…</string>
+    <string name="share_text">Weather in %1$s: %2$s, %3$s. Tomorrow: high %4$s and %5$d %% chance of rain. (Cielo · data by Open-Meteo.com)</string>
+    <string name="share_text_today_only">Weather in %1$s: %2$s, %3$s. (Cielo · data by Open-Meteo.com)</string>
+    <string name="error_no_maps_app">There is no maps app installed.</string>
     <string name="data_source">Data: Open-Meteo.com</string>
 
     <!-- Sky condition -->
