@@ -51,3 +51,13 @@ Todos siguen la estructura de la tarea: **Contexto · Tarea · Restricciones · 
 > **Restricciones:** Intents del sistema, sin SDK de mapas. El texto compartido sale de `strings.xml` con argumentos. Comparte solo lo necesario. Si no hay app de mapas, la app no se puede cerrar.
 >
 > **Formato:** Solo los cambios con su ruta y qué tipo de intent es cada uno.
+
+## Paso 6 · Sensores
+
+> **Contexto:** App del tiempo Cielo (Kotlin, Compose, MVVM). `WeatherViewModel.refresh()` recarga la previsión y pasa por el estado `Loading`.
+>
+> **Tarea:** Recargar la previsión al agitar el móvil usando el acelerómetro con `SensorManager`: detecta una sacudida con un umbral y un tiempo mínimo entre sacudidas. Feedback inmediato (vibración o animación). Opcional: si hay barómetro, mostrar la presión en hPa.
+>
+> **Restricciones:** El listener se registra cuando la pantalla se muestra y se quita al salir (ciclo de vida). Sin librerías externas. No añadas permisos que no hagan falta. La lógica de la sacudida separada para poder probarla.
+>
+> **Formato:** Solo los cambios con su ruta y explícame cuántas recargas lanzaría una sacudida sin el tiempo mínimo.

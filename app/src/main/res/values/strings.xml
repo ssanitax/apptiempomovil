@@ -43,6 +43,8 @@
     <string name="share_text">El tiempo en %1$s: %2$s, %3$s. Mañana: máx. %4$s y %5$d %% de probabilidad de lluvia. (Cielo · datos de Open-Meteo.com)</string>
     <string name="share_text_today_only">El tiempo en %1$s: %2$s, %3$s. (Cielo · datos de Open-Meteo.com)</string>
     <string name="error_no_maps_app">No hay ninguna app de mapas instalada.</string>
+    <string name="shake_hint">Agita para actualizar</string>
+    <string name="pressure_value">Presión: %1$d hPa</string>
     <string name="data_source">Datos: Open-Meteo.com</string>
 
     <!-- Estado del cielo -->

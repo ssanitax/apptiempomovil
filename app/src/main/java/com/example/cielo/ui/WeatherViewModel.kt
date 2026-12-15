@@ -60,6 +60,11 @@ class WeatherViewModel(
         }
     }
 
+    /** Agitar el móvil: recarga, salvo que ya esté cargando. */
+    fun onShake() {
+        if (_uiState.value != WeatherUiState.Loading) refresh()
+    }
+
     /** Busca una ciudad. El texto se valida antes de llamar a la API. */
     fun searchCity(rawQuery: String) {
         val invalid = CityQuery.validate(rawQuery)

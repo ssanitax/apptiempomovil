@@ -40,7 +40,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import com.example.cielo.sensors.ShakeEffect
+import com.example.cielo.sensors.rememberPressureHpa
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -71,6 +76,14 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
         onDenied = viewModel::onLocationPermissionDenied,
     )
 
+    // Al agitar: vibración corta inmediata (no necesita permiso VIBRATE) y recarga.
+    val haptics = LocalHapticFeedback.current
+    val hasAccelerometer = ShakeEffect {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        viewModel.onShake()
+    }
+    val pressureHpa = rememberPressureHpa()
+
     val context = LocalContext.current
     WeatherContent(
         state = state,
@@ -81,6 +94,8 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
         onOpenSettings = context::openAppSettings,
         onShare = { forecast -> context.shareText(context.buildShareText(forecast)) },
         onOpenMap = context::openInMaps,
+        showShakeHint = hasAccelerometer,
+        pressureHpa = pressureHpa,
     )
 }
 
@@ -95,6 +110,8 @@ fun WeatherContent(
     onOpenSettings: () -> Unit,
     onShare: (Forecast) -> Unit,
     onOpenMap: (Place) -> Unit,
+    showShakeHint: Boolean = false,
+    pressureHpa: Float? = null,
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
@@ -108,7 +125,7 @@ fun WeatherContent(
             Box(Modifier.weight(1f)) {
                 when (state) {
                     WeatherUiState.Loading -> LoadingState()
-                    is WeatherUiState.Success -> ForecastState(state.forecast, onShare, onOpenMap)
+                    is WeatherUiState.Success -> ForecastState(state.forecast, onShare, onOpenMap, showShakeHint, pressureHpa)
                     is WeatherUiState.Error -> ErrorState(state.messageRes, onRetry)
                     WeatherUiState.Empty -> EmptyState()
                 }
@@ -225,6 +242,8 @@ private fun ForecastState(
     forecast: Forecast,
     onShare: (Forecast) -> Unit,
     onOpenMap: (Place) -> Unit,
+    showShakeHint: Boolean,
+    pressureHpa: Float?,
 ) {
     Column(
         modifier = Modifier
@@ -250,6 +269,14 @@ private fun ForecastState(
             text = stringResource(forecast.current.condition.labelRes),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // Opcional: solo si el móvil tiene barómetro.
+        pressureHpa?.let {
+            Text(
+                text = stringResource(R.string.pressure_value, it.roundToInt()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Spacer(Modifier.height(24.dp))
         forecast.days.forEachIndexed { index, day ->
             DayRow(day = day, isToday = index == 0)
@@ -265,6 +292,16 @@ private fun ForecastState(
             }
         }
         Spacer(Modifier.height(16.dp))
+        if (showShakeHint) {
+            Text(
+                text = stringResource(R.string.shake_hint),
+                style = MaterialTheme.typography.bodySmall,
+                fontStyle = FontStyle.Italic,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
+        }
         Text(
             text = stringResource(R.string.data_source),
             style = MaterialTheme.typography.labelSmall,
