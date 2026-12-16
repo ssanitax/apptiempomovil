@@ -71,3 +71,13 @@ Todos siguen la estructura de la tarea: **Contexto · Tarea · Restricciones · 
 > **Restricciones:** Room y WorkManager, nada más. El intervalo de 15 min o más. El trabajo se programa una sola vez aunque se abra la app muchas veces. El intent de la notificación tiene que ser explícito. El permiso de notificaciones no se pide al abrir la app.
 >
 > **Formato:** Solo los cambios con su ruta, las dependencias nuevas y por qué cada constante (intervalo, umbral) tiene ese valor.
+
+## Paso 8 · Seguridad
+
+> **Contexto:** App del tiempo Cielo terminada (Kotlin, Compose, MVVM, Retrofit, Room, WorkManager). Las temperaturas se guardan en °C y el último sitio solo está en la caché de Room.
+>
+> **Tarea:** Guarda en DataStore las preferencias del usuario: unidades (°C o °F) con un selector en la pantalla, y la última ciudad para abrir con ella. Después, revisa conmigo la app antes de darla por terminada.
+>
+> **Restricciones:** DataStore Preferences, sin SharedPreferences y sin bloquear el hilo principal. El manifiesto solo pide permisos que se usan (también los que añaden las librerías). Sin claves ni secretos en el código. Logcat no puede mostrar coordenadas ni datos personales.
+>
+> **Formato:** Los cambios con su ruta y una lista de comprobación de seguridad con lo que has mirado y el resultado de cada punto.

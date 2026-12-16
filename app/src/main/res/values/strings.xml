@@ -27,13 +27,15 @@
     <string name="search_error_invalid_chars">Usa solo letras, espacios, guiones o apóstrofos.</string>
     <string name="search_not_found">No encontramos ninguna ciudad con ese nombre.</string>
     <string name="location_rationale_title">¿Usar tu ubicación?</string>
-    <string name="location_rationale_message">Cielo usa tu ubicación aproximada solo para mostrarte el tiempo de tu zona. No se guarda ni se comparte. Si prefieres no darla, puedes buscar una ciudad.</string>
+    <string name="location_rationale_message">Cielo usa tu ubicación aproximada solo para mostrarte el tiempo de tu zona. No se comparte con nadie: solo se guarda en tu móvil para enseñarte la última previsión sin conexión. Si prefieres no darla, puedes buscar una ciudad.</string>
     <string name="location_denied">Sin permiso de ubicación. Puedes buscar una ciudad.</string>
     <string name="location_denied_permanently">Has denegado la ubicación. Puedes buscar una ciudad o activarla en los ajustes de la app.</string>
     <string name="location_unavailable">No se ha podido obtener tu ubicación. Comprueba que la ubicación del móvil está activada.</string>
 
     <!-- Previsión -->
     <string name="temperature_value">%1$d°</string>
+    <string name="unit_celsius" translatable="false">°C</string>
+    <string name="unit_fahrenheit" translatable="false">°F</string>
     <string name="rain_probability">☂ %1$d %%</string>
     <string name="day_today">Hoy</string>
     <string name="action_share">Compartir</string>

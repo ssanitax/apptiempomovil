@@ -6,6 +6,8 @@ import com.example.cielo.data.OpenMeteoWeatherRepository
 import com.example.cielo.data.WeatherRepository
 import com.example.cielo.data.local.AppDatabase
 import com.example.cielo.data.location.LocationRepository
+import com.example.cielo.data.prefs.UserPreferencesRepository
+import com.example.cielo.data.prefs.settingsDataStore
 import com.example.cielo.data.remote.GeocodingApi
 import com.example.cielo.data.remote.OpenMeteoApi
 import com.example.cielo.data.remote.redactSensitiveQuery
@@ -60,6 +62,8 @@ class AppContainer(context: Context) {
         geocodingApi = retrofit(GeocodingApi.BASE_URL).create(GeocodingApi::class.java),
         forecastDao = database.forecastDao(),
     )
+
+    val preferencesRepository = UserPreferencesRepository(context.applicationContext.settingsDataStore)
 
     // applicationContext: el contenedor vive más que cualquier Activity.
     val locationRepository = LocationRepository(context.applicationContext)

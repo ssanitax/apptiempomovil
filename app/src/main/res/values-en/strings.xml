@@ -27,7 +27,7 @@
     <string name="search_error_invalid_chars">Use only letters, spaces, hyphens or apostrophes.</string>
     <string name="search_not_found">We could not find a city with that name.</string>
     <string name="location_rationale_title">Use your location?</string>
-    <string name="location_rationale_message">Cielo uses your approximate location only to show the weather where you are. It is not stored or shared. If you prefer not to, you can search for a city.</string>
+    <string name="location_rationale_message">Cielo uses your approximate location only to show the weather where you are. It is never shared: it is only kept on your phone to show the last forecast offline. If you prefer not to, you can search for a city.</string>
     <string name="location_denied">No location permission. You can search for a city.</string>
     <string name="location_denied_permanently">You denied location access. You can search for a city or turn it on in the app settings.</string>
     <string name="location_unavailable">Could not get your location. Check that location is turned on.</string>

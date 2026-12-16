@@ -12,6 +12,7 @@ import com.example.cielo.CieloApplication
 import com.example.cielo.R
 import com.example.cielo.data.DataError
 import com.example.cielo.data.DataResult
+import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
 /**
@@ -26,16 +27,24 @@ class RainCheckWorker(
     override suspend fun doWork(): Result {
         val container = (applicationContext as CieloApplication).container
         val repository = container.weatherRepository
+        val preferences = container.preferencesRepository
 
-        // Sin previsión guardada no sabemos de qué sitio avisar.
-        val place = repository.getCachedForecast()?.place ?: return Result.success()
+        // El último sitio que miró el usuario. Si nunca miró ninguno, no hay de qué avisar.
+        val place = preferences.preferences.first().lastPlace
+            ?: repository.getCachedForecast()?.place
+            ?: return Result.success()
 
         return when (val result = repository.getForecast(place)) {
             is DataResult.Success -> {
                 val tomorrow = result.data.tomorrow
-                if (tomorrow != null && tomorrow.rainProbability >= RAIN_THRESHOLD) {
+                if (tomorrow != null &&
+                    tomorrow.rainProbability >= RAIN_THRESHOLD &&
+                    !preferences.wasRainAlertShownFor(tomorrow.date) && // un aviso por día, no cada 3 h
+                    RainNotifier.canNotify(applicationContext)
+                ) {
                     val name = place.name ?: applicationContext.getString(R.string.my_location)
                     RainNotifier.showRainTomorrow(applicationContext, name, tomorrow.rainProbability)
+                    preferences.markRainAlertShown(tomorrow.date)
                 }
                 Result.success()
             }

@@ -13,11 +13,17 @@ import com.example.cielo.data.DataResult
 import com.example.cielo.data.WeatherRepository
 import com.example.cielo.data.location.LocationRepository
 import com.example.cielo.domain.CityQuery
+import com.example.cielo.data.prefs.UserPreferencesRepository
 import com.example.cielo.domain.Place
+import com.example.cielo.domain.TemperatureUnit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -28,6 +34,7 @@ import kotlinx.coroutines.launch
 class WeatherViewModel(
     private val repository: WeatherRepository,
     private val locationRepository: LocationRepository,
+    private val preferences: UserPreferencesRepository,
 ) : ViewModel() {
 
     // Mutable solo aquí dentro; hacia fuera, solo lectura.
@@ -37,18 +44,29 @@ class WeatherViewModel(
     private val _placeState = MutableStateFlow(PlaceUiState())
     val placeState: StateFlow<PlaceUiState> = _placeState.asStateFlow()
 
+    /** °C o °F, leído de DataStore. Cambia en cuanto el usuario lo cambia. */
+    val temperatureUnit: StateFlow<TemperatureUnit> = preferences.preferences
+        .map { it.unit }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TemperatureUnit.CELSIUS)
+
     private var place: Place = Place.DEFAULT
     private var loadJob: Job? = null
 
     init {
         viewModelScope.launch {
-            // Primero lo guardado en Room: se ve al momento, sin esperar a la red.
-            repository.getCachedForecast()?.let { cached ->
-                place = cached.place
+            val cached = repository.getCachedForecast()
+            // La última ciudad elegida (DataStore); si no hay, la de la caché; si no, Madrid.
+            place = preferences.preferences.first().lastPlace ?: cached?.place ?: Place.DEFAULT
+            // Lo guardado en Room se ve al momento, sin esperar a la red.
+            if (cached != null && cached.place == place) {
                 _uiState.value = WeatherUiState.Success(cached)
             }
             refresh()
         }
+    }
+
+    fun setTemperatureUnit(unit: TemperatureUnit) {
+        viewModelScope.launch { preferences.setUnit(unit) }
     }
 
     /** Carga (o recarga) la previsión del sitio actual. Reintentar también pasa por aquí. */
@@ -84,16 +102,18 @@ class WeatherViewModel(
     fun searchCity(rawQuery: String) {
         val invalid = CityQuery.validate(rawQuery)
         if (invalid != null) {
-            _placeState.update { it.copy(message = invalid) }
+            _placeState.update { it.copy(message = invalid, isSearchError = true) }
             return
         }
-        _placeState.update { it.copy(isBusy = true, message = null) }
+        _placeState.update { it.copy(isBusy = true, message = null, isSearchError = false) }
         viewModelScope.launch {
             when (val result = repository.findPlace(rawQuery.trim())) {
                 is DataResult.Success -> {
                     val found = result.data
                     if (found == null) {
-                        _placeState.update { it.copy(isBusy = false, message = R.string.search_not_found) }
+                        _placeState.update {
+                            it.copy(isBusy = false, message = R.string.search_not_found, isSearchError = true)
+                        }
                     } else {
                         _placeState.update { it.copy(isBusy = false) }
                         changePlace(found)
@@ -108,7 +128,9 @@ class WeatherViewModel(
     /** La UI solo lo llama después de comprobar que el permiso está concedido. */
     @SuppressLint("MissingPermission")
     fun onLocationPermissionGranted() {
-        _placeState.update { it.copy(isBusy = true, message = null, permissionPermanentlyDenied = false) }
+        _placeState.update {
+            it.copy(isBusy = true, message = null, isSearchError = false, permissionPermanentlyDenied = false)
+        }
         viewModelScope.launch {
             val current = locationRepository.currentPlace()
             if (current == null) {
@@ -125,6 +147,7 @@ class WeatherViewModel(
         _placeState.update {
             it.copy(
                 message = if (permanently) R.string.location_denied_permanently else R.string.location_denied,
+                isSearchError = false,
                 permissionPermanentlyDenied = permanently,
             )
         }
@@ -132,6 +155,7 @@ class WeatherViewModel(
 
     private fun changePlace(newPlace: Place) {
         place = newPlace
+        viewModelScope.launch { preferences.setLastPlace(newPlace) }
         refresh()
     }
 
@@ -140,7 +164,11 @@ class WeatherViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as CieloApplication
-                WeatherViewModel(app.container.weatherRepository, app.container.locationRepository)
+                WeatherViewModel(
+                    repository = app.container.weatherRepository,
+                    locationRepository = app.container.locationRepository,
+                    preferences = app.container.preferencesRepository,
+                )
             }
         }
     }

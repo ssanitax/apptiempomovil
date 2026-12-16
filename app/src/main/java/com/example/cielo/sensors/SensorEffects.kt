@@ -22,7 +22,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
  * @return true si el móvil tiene acelerómetro.
  */
 @Composable
-fun ShakeEffect(onShake: () -> Unit): Boolean {
+fun rememberShakeDetection(onShake: () -> Unit): Boolean {
     val sensorManager = rememberSensorManager()
     val accelerometer = remember { sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) }
     // Siempre llama a la última lambda aunque la pantalla se recomponga.

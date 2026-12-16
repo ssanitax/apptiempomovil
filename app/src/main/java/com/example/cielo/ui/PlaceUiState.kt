@@ -8,6 +8,8 @@ data class PlaceUiState(
     val isBusy: Boolean = false,
     /** Mensaje bajo el buscador (texto no válido, ciudad no encontrada, permiso denegado…). */
     @StringRes val message: Int? = null,
+    /** El mensaje es por culpa del texto buscado: solo entonces se marca el campo en rojo. */
+    val isSearchError: Boolean = false,
     /** El usuario denegó el permiso y marcó (o el sistema dio por) «no volver a preguntar». */
     val permissionPermanentlyDenied: Boolean = false,
 )

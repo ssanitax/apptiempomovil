@@ -20,6 +20,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -72,5 +74,12 @@ dependencies {
     // Tarea periódica del aviso de lluvia, aunque la app esté cerrada.
     implementation(libs.androidx.work.runtime.ktx)
 
+    // Preferencias del usuario (unidades y última ciudad).
+    implementation(libs.androidx.datastore.preferences)
+
     testImplementation(libs.junit)
+    // Tests en el emulador: ejecutar el worker sin esperar a WorkManager.
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.work.testing)
 }

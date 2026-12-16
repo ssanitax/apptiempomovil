@@ -20,6 +20,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -45,7 +48,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import com.example.cielo.sensors.ShakeEffect
+import com.example.cielo.sensors.rememberShakeDetection
 import com.example.cielo.sensors.rememberPressureHpa
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -58,6 +61,7 @@ import com.example.cielo.domain.CurrentWeather
 import com.example.cielo.domain.DailyForecast
 import com.example.cielo.domain.Forecast
 import com.example.cielo.domain.Place
+import com.example.cielo.domain.TemperatureUnit
 import com.example.cielo.domain.WeatherCondition
 import com.example.cielo.ui.theme.CieloTheme
 import java.time.Instant
@@ -74,6 +78,7 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
     // Deja de recoger el flujo cuando la app pasa a segundo plano.
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val placeState by viewModel.placeState.collectAsStateWithLifecycle()
+    val unit by viewModel.temperatureUnit.collectAsStateWithLifecycle()
 
     // El permiso se pide al pulsar el botón, no al abrir la app.
     val useMyLocation = rememberLocationPermissionAction(
@@ -83,7 +88,7 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
 
     // Al agitar: vibración corta inmediata (no necesita permiso VIBRATE) y recarga.
     val haptics = LocalHapticFeedback.current
-    val hasAccelerometer = ShakeEffect {
+    val hasAccelerometer = rememberShakeDetection {
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         viewModel.onShake()
     }
@@ -98,12 +103,14 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
         onSearch = viewModel::searchCity,
         onUseMyLocation = useMyLocation,
         onOpenSettings = context::openAppSettings,
-        onShare = { forecast -> context.shareText(context.buildShareText(forecast)) },
+        onShare = { forecast -> context.shareText(context.buildShareText(forecast, unit)) },
         onOpenMap = context::openInMaps,
         showShakeHint = hasAccelerometer,
         pressureHpa = pressureHpa,
         showRainAlertsOffer = rainAlerts.shouldOffer,
         onEnableRainAlerts = rainAlerts.request,
+        unit = unit,
+        onUnitChange = viewModel::setTemperatureUnit,
     )
 }
 
@@ -122,6 +129,8 @@ fun WeatherContent(
     pressureHpa: Float? = null,
     showRainAlertsOffer: Boolean = false,
     onEnableRainAlerts: () -> Unit = {},
+    unit: TemperatureUnit = TemperatureUnit.CELSIUS,
+    onUnitChange: (TemperatureUnit) -> Unit = {},
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
@@ -137,12 +146,15 @@ fun WeatherContent(
                     WeatherUiState.Loading -> LoadingState()
                     is WeatherUiState.Success -> ForecastState(
                         state = state,
+                        onRetry = onRetry,
                         onShare = onShare,
                         onOpenMap = onOpenMap,
                         showShakeHint = showShakeHint,
                         pressureHpa = pressureHpa,
                         showRainAlertsOffer = showRainAlertsOffer,
                         onEnableRainAlerts = onEnableRainAlerts,
+                        unit = unit,
+                        onUnitChange = onUnitChange,
                     )
                     is WeatherUiState.Error -> ErrorState(state.messageRes, onRetry)
                     WeatherUiState.Empty -> EmptyState()
@@ -175,7 +187,7 @@ private fun PlaceBar(
                 onValueChange = { query = it.take(CityQuery.MAX_LENGTH) },
                 label = { Text(stringResource(R.string.search_hint)) },
                 singleLine = true,
-                isError = placeState.message != null && !placeState.permissionPermanentlyDenied,
+                isError = placeState.isSearchError,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { search() }),
                 modifier = Modifier.weight(1f),
@@ -192,6 +204,11 @@ private fun PlaceBar(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.action_use_my_location))
+        }
+        // El GPS puede tardar unos segundos: que se vea que se está buscando.
+        if (placeState.isBusy) {
+            Spacer(Modifier.height(4.dp))
+            LinearProgressIndicator(Modifier.fillMaxWidth())
         }
         placeState.message?.let {
             Spacer(Modifier.height(4.dp))
@@ -258,12 +275,15 @@ private fun EmptyState() {
 @Composable
 private fun ForecastState(
     state: WeatherUiState.Success,
+    onRetry: () -> Unit,
     onShare: (Forecast) -> Unit,
     onOpenMap: (Place) -> Unit,
     showShakeHint: Boolean,
     pressureHpa: Float?,
     showRainAlertsOffer: Boolean,
     onEnableRainAlerts: () -> Unit,
+    unit: TemperatureUnit,
+    onUnitChange: (TemperatureUnit) -> Unit,
 ) {
     val forecast = state.forecast
     Column(
@@ -282,26 +302,33 @@ private fun ForecastState(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(Modifier.padding(12.dp)) {
+                Column(Modifier.padding(start = 12.dp, top = 12.dp, end = 12.dp)) {
                     Text(stringResource(error), style = MaterialTheme.typography.bodySmall)
                     Text(
                         text = stringResource(R.string.showing_saved_forecast, forecast.fetchedAt.toLocalTimeText()),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
                     )
+                    TextButton(onClick = onRetry, modifier = Modifier.align(Alignment.End)) {
+                        Text(stringResource(R.string.action_retry))
+                    }
                 }
             }
             Spacer(Modifier.height(12.dp))
         }
-        Text(
-            text = "◉ " + (forecast.place.name ?: stringResource(R.string.my_location)),
-            fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.titleMedium,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "◉ " + (forecast.place.name ?: stringResource(R.string.my_location)),
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            UnitSelector(unit, onUnitChange)
+        }
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(R.string.temperature_value, forecast.current.temperatureC.roundToInt()),
+                text = stringResource(R.string.temperature_value, unit.fromCelsius(forecast.current.temperatureC)),
                 fontSize = 72.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
@@ -322,7 +349,7 @@ private fun ForecastState(
         }
         Spacer(Modifier.height(24.dp))
         forecast.days.forEachIndexed { index, day ->
-            DayRow(day = day, isToday = index == 0)
+            DayRow(day = day, isToday = index == 0, unit = unit)
             Spacer(Modifier.height(8.dp))
         }
         Spacer(Modifier.height(8.dp))
@@ -360,8 +387,27 @@ private fun ForecastState(
     }
 }
 
+/** Selector °C / °F. Se guarda en DataStore a través del ViewModel. */
 @Composable
-private fun DayRow(day: DailyForecast, isToday: Boolean) {
+private fun UnitSelector(unit: TemperatureUnit, onUnitChange: (TemperatureUnit) -> Unit) {
+    val options = listOf(
+        TemperatureUnit.CELSIUS to R.string.unit_celsius,
+        TemperatureUnit.FAHRENHEIT to R.string.unit_fahrenheit,
+    )
+    SingleChoiceSegmentedButtonRow {
+        options.forEachIndexed { index, (option, label) ->
+            SegmentedButton(
+                selected = unit == option,
+                onClick = { onUnitChange(option) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                icon = {},
+            ) { Text(stringResource(label)) }
+        }
+    }
+}
+
+@Composable
+private fun DayRow(day: DailyForecast, isToday: Boolean, unit: TemperatureUnit) {
     // El nombre del día sale del idioma del sistema (Vie / Fri).
     val locale = LocalConfiguration.current.locales[0]
     val dayName = if (isToday) {
@@ -386,7 +432,7 @@ private fun DayRow(day: DailyForecast, isToday: Boolean) {
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = stringResource(R.string.temperature_value, day.maxTempC.roundToInt()),
+                text = stringResource(R.string.temperature_value, unit.fromCelsius(day.maxTempC)),
                 fontWeight = FontWeight.Bold,
             )
         }

@@ -6,11 +6,12 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.core.net.toUri
 import com.example.cielo.R
 import com.example.cielo.domain.Forecast
 import com.example.cielo.domain.Place
+import com.example.cielo.domain.TemperatureUnit
 import java.util.Locale
-import kotlin.math.roundToInt
 
 /*
  * Intents implícitos: decimos QUÉ queremos hacer (enviar texto, ver un punto
@@ -18,9 +19,9 @@ import kotlin.math.roundToInt
  */
 
 /** Resumen del día para compartir. Solo el nombre del sitio, sin coordenadas. */
-fun Context.buildShareText(forecast: Forecast): String {
+fun Context.buildShareText(forecast: Forecast, unit: TemperatureUnit): String {
     val placeName = forecast.place.name ?: getString(R.string.my_location)
-    val now = getString(R.string.temperature_value, forecast.current.temperatureC.roundToInt())
+    val now = getString(R.string.temperature_value, unit.fromCelsius(forecast.current.temperatureC))
     val condition = getString(forecast.current.condition.labelRes)
     val tomorrow = forecast.days.getOrNull(1)
     return if (tomorrow != null) {
@@ -29,7 +30,7 @@ fun Context.buildShareText(forecast: Forecast): String {
             placeName,
             now,
             condition,
-            getString(R.string.temperature_value, tomorrow.maxTempC.roundToInt()),
+            getString(R.string.temperature_value, unit.fromCelsius(tomorrow.maxTempC)),
             tomorrow.rainProbability,
         )
     } else {
@@ -54,7 +55,7 @@ fun Context.openInMaps(place: Place) {
     val label = Uri.encode(place.name ?: getString(R.string.my_location))
     // Locale.US: siempre punto decimal, aunque el móvil esté en español («40,41» rompería la URI).
     val coords = String.format(Locale.US, "%.4f,%.4f", place.latitude, place.longitude)
-    val uri = Uri.parse("geo:$coords?q=$coords($label)")
+    val uri = "geo:$coords?q=$coords($label)".toUri()
     try {
         startActivity(Intent(Intent.ACTION_VIEW, uri))
     } catch (e: ActivityNotFoundException) {
