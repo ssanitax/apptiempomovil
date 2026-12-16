@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     // Genera los serializadores de las clases @Serializable (respuesta JSON).
     alias(libs.plugins.kotlin.serialization)
+    // KSP: genera en compilación el código de Room (DAO y base de datos).
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -61,6 +63,14 @@ dependencies {
 
     // Ubicación: Fused Location Provider de Google Play Services.
     implementation(libs.play.services.location)
+
+    // Caché local de la última previsión.
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+
+    // Tarea periódica del aviso de lluvia, aunque la app esté cerrada.
+    implementation(libs.androidx.work.runtime.ktx)
 
     testImplementation(libs.junit)
 }

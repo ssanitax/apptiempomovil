@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.example.cielo.data.OpenMeteoWeatherRepository
 import com.example.cielo.data.WeatherRepository
+import com.example.cielo.data.local.AppDatabase
 import com.example.cielo.data.location.LocationRepository
 import com.example.cielo.data.remote.GeocodingApi
 import com.example.cielo.data.remote.OpenMeteoApi
@@ -51,9 +52,13 @@ class AppContainer(context: Context) {
         .addConverterFactory(converter)
         .build()
 
+    // Una sola instancia de la base de datos para toda la app (abrirla es caro).
+    private val database = AppDatabase.build(context.applicationContext)
+
     val weatherRepository: WeatherRepository = OpenMeteoWeatherRepository(
         api = retrofit(OpenMeteoApi.BASE_URL).create(OpenMeteoApi::class.java),
         geocodingApi = retrofit(GeocodingApi.BASE_URL).create(GeocodingApi::class.java),
+        forecastDao = database.forecastDao(),
     )
 
     // applicationContext: el contenedor vive más que cualquier Activity.

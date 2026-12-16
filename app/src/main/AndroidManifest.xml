@@ -6,6 +6,8 @@
     <!-- Peligroso: se pide en tiempo de ejecución. Para el tiempo basta la
          ubicación aproximada (~2 km), no hace falta ACCESS_FINE_LOCATION. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Android 13+: las notificaciones necesitan permiso en tiempo de ejecución. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".CieloApplication"

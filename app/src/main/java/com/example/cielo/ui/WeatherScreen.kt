@@ -29,6 +29,7 @@ import com.example.cielo.domain.CityQuery
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,7 +60,11 @@ import com.example.cielo.domain.Forecast
 import com.example.cielo.domain.Place
 import com.example.cielo.domain.WeatherCondition
 import com.example.cielo.ui.theme.CieloTheme
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import kotlin.math.roundToInt
 
@@ -83,6 +88,7 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
         viewModel.onShake()
     }
     val pressureHpa = rememberPressureHpa()
+    val rainAlerts = rememberRainAlertsPermission()
 
     val context = LocalContext.current
     WeatherContent(
@@ -96,6 +102,8 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
         onOpenMap = context::openInMaps,
         showShakeHint = hasAccelerometer,
         pressureHpa = pressureHpa,
+        showRainAlertsOffer = rainAlerts.shouldOffer,
+        onEnableRainAlerts = rainAlerts.request,
     )
 }
 
@@ -112,6 +120,8 @@ fun WeatherContent(
     onOpenMap: (Place) -> Unit,
     showShakeHint: Boolean = false,
     pressureHpa: Float? = null,
+    showRainAlertsOffer: Boolean = false,
+    onEnableRainAlerts: () -> Unit = {},
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
@@ -125,7 +135,15 @@ fun WeatherContent(
             Box(Modifier.weight(1f)) {
                 when (state) {
                     WeatherUiState.Loading -> LoadingState()
-                    is WeatherUiState.Success -> ForecastState(state.forecast, onShare, onOpenMap, showShakeHint, pressureHpa)
+                    is WeatherUiState.Success -> ForecastState(
+                        state = state,
+                        onShare = onShare,
+                        onOpenMap = onOpenMap,
+                        showShakeHint = showShakeHint,
+                        pressureHpa = pressureHpa,
+                        showRainAlertsOffer = showRainAlertsOffer,
+                        onEnableRainAlerts = onEnableRainAlerts,
+                    )
                     is WeatherUiState.Error -> ErrorState(state.messageRes, onRetry)
                     WeatherUiState.Empty -> EmptyState()
                 }
@@ -239,17 +257,42 @@ private fun EmptyState() {
 
 @Composable
 private fun ForecastState(
-    forecast: Forecast,
+    state: WeatherUiState.Success,
     onShare: (Forecast) -> Unit,
     onOpenMap: (Place) -> Unit,
     showShakeHint: Boolean,
     pressureHpa: Float?,
+    showRainAlertsOffer: Boolean,
+    onEnableRainAlerts: () -> Unit,
 ) {
+    val forecast = state.forecast
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
+        // Actualizando por debajo: se sigue viendo la previsión guardada.
+        if (state.isRefreshing) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+        }
+        // La descarga falló: aviso + cuándo es la previsión que se ve.
+        state.refreshError?.let { error ->
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(stringResource(error), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        text = stringResource(R.string.showing_saved_forecast, forecast.fetchedAt.toLocalTimeText()),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
         Text(
             text = "◉ " + (forecast.place.name ?: stringResource(R.string.my_location)),
             fontWeight = FontWeight.Bold,
@@ -291,6 +334,11 @@ private fun ForecastState(
                 Text(stringResource(R.string.action_open_map))
             }
         }
+        if (showRainAlertsOffer) {
+            TextButton(onClick = onEnableRainAlerts, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.action_enable_rain_alerts))
+            }
+        }
         Spacer(Modifier.height(16.dp))
         if (showShakeHint) {
             Text(
@@ -303,7 +351,7 @@ private fun ForecastState(
             )
         }
         Text(
-            text = stringResource(R.string.data_source),
+            text = stringResource(R.string.data_source_updated, forecast.fetchedAt.toLocalTimeText()),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
@@ -377,3 +425,7 @@ private fun ErrorPreview() = CieloTheme {
 @Preview(showBackground = true, locale = "en")
 @Composable
 private fun EmptyPreview() = CieloTheme { WeatherContent(WeatherUiState.Empty, PlaceUiState(), {}, {}, {}, {}, {}, {}) }
+
+/** «18:42» con el formato de hora del idioma del sistema. */
+private fun Instant.toLocalTimeText(): String =
+    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(atZone(ZoneId.systemDefault()))

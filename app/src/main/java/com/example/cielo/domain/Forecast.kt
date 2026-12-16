@@ -1,5 +1,6 @@
 package com.example.cielo.domain
 
+import java.time.Instant
 import java.time.LocalDate
 
 /**
@@ -22,7 +23,12 @@ data class Forecast(
     val place: Place,
     val current: CurrentWeather,
     val days: List<DailyForecast>,
-)
+    /** Cuándo se descargó: para avisar si lo que se ve es una previsión antigua. */
+    val fetchedAt: Instant = Instant.now(),
+) {
+    /** Previsión de mañana (el día 0 es hoy), si la hay. */
+    val tomorrow: DailyForecast? get() = days.getOrNull(1)
+}
 
 /** Tiempo de ahora mismo. */
 data class CurrentWeather(

@@ -45,7 +45,6 @@
     <string name="error_no_maps_app">No hay ninguna app de mapas instalada.</string>
     <string name="shake_hint">Agita para actualizar</string>
     <string name="pressure_value">Presión: %1$d hPa</string>
-    <string name="data_source">Datos: Open-Meteo.com</string>
 
     <!-- Estado del cielo -->
     <string name="condition_clear">Despejado</string>
@@ -57,4 +56,13 @@
     <string name="condition_snow">Nieve</string>
     <string name="condition_storm">Tormenta</string>
     <string name="condition_unknown">Desconocido</string>
+
+    <!-- Caché y avisos de lluvia -->
+    <string name="data_source_updated">Datos: Open-Meteo.com · actualizado a las %1$s</string>
+    <string name="showing_saved_forecast">Mostrando la última previsión guardada (%1$s).</string>
+    <string name="action_enable_rain_alerts">☂ Avisarme si mañana llueve</string>
+    <string name="notification_channel_name">Avisos de lluvia</string>
+    <string name="notification_channel_description">Te avisa si mañana es probable que llueva.</string>
+    <string name="notification_rain_title">Mañana lloverá (%1$d %%)</string>
+    <string name="notification_rain_text">%1$s · coge el paraguas ☂</string>
 </resources>

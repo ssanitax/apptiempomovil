@@ -41,28 +41,43 @@ class WeatherViewModel(
     private var loadJob: Job? = null
 
     init {
-        refresh()
+        viewModelScope.launch {
+            // Primero lo guardado en Room: se ve al momento, sin esperar a la red.
+            repository.getCachedForecast()?.let { cached ->
+                place = cached.place
+                _uiState.value = WeatherUiState.Success(cached)
+            }
+            refresh()
+        }
     }
 
     /** Carga (o recarga) la previsión del sitio actual. Reintentar también pasa por aquí. */
     fun refresh() {
         // Si había una carga en marcha (p. ej. de otra ciudad), se cancela.
         loadJob?.cancel()
-        // Siempre se vuelve a «cargando», también al reintentar tras un error.
-        _uiState.value = WeatherUiState.Loading
+        // Si ya se ve la previsión de este sitio, se mantiene mientras se actualiza.
+        // Si no (primera vez, otra ciudad, o venimos de un error), «cargando».
+        val shown = (_uiState.value as? WeatherUiState.Success)?.takeIf { it.forecast.place == place }
+        _uiState.value = shown?.copy(isRefreshing = true, refreshError = null) ?: WeatherUiState.Loading
+
         loadJob = viewModelScope.launch {
             _uiState.value = when (val result = repository.getForecast(place)) {
                 is DataResult.Success ->
                     if (result.data.days.isEmpty()) WeatherUiState.Empty
                     else WeatherUiState.Success(result.data)
-                is DataResult.Failure -> WeatherUiState.Error(result.error.messageRes())
+                is DataResult.Failure ->
+                    // Sin red pero con previsión guardada: se sigue viendo, con un aviso.
+                    shown?.copy(isRefreshing = false, refreshError = result.error.messageRes())
+                        ?: WeatherUiState.Error(result.error.messageRes())
             }
         }
     }
 
     /** Agitar el móvil: recarga, salvo que ya esté cargando. */
     fun onShake() {
-        if (_uiState.value != WeatherUiState.Loading) refresh()
+        val state = _uiState.value
+        val busy = state == WeatherUiState.Loading || (state as? WeatherUiState.Success)?.isRefreshing == true
+        if (!busy) refresh()
     }
 
     /** Busca una ciudad. El texto se valida antes de llamar a la API. */

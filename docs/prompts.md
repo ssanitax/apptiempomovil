@@ -61,3 +61,13 @@ Todos siguen la estructura de la tarea: **Contexto · Tarea · Restricciones · 
 > **Restricciones:** El listener se registra cuando la pantalla se muestra y se quita al salir (ciclo de vida). Sin librerías externas. No añadas permisos que no hagan falta. La lógica de la sacudida separada para poder probarla.
 >
 > **Formato:** Solo los cambios con su ruta y explícame cuántas recargas lanzaría una sacudida sin el tiempo mínimo.
+
+## Paso 7 · Segundo plano
+
+> **Contexto:** App del tiempo Cielo (Kotlin, Compose, MVVM, repositorio con Retrofit). Al abrir, el ViewModel pide la previsión a la red y mientras tanto enseña «cargando».
+>
+> **Tarea:** (1) Guarda la última previsión en Room y enséñala al abrir sin esperar a la red; si la red falla, que se siga viendo con un aviso. (2) Una tarea periódica con WorkManager que solo se ejecute con conexión y que, si la probabilidad de lluvia de mañana supera un umbral, lance una notificación que al tocarla abra la app. (3) El permiso de notificaciones de Android 13+.
+>
+> **Restricciones:** Room y WorkManager, nada más. El intervalo de 15 min o más. El trabajo se programa una sola vez aunque se abra la app muchas veces. El intent de la notificación tiene que ser explícito. El permiso de notificaciones no se pide al abrir la app.
+>
+> **Formato:** Solo los cambios con su ruta, las dependencias nuevas y por qué cada constante (intervalo, umbral) tiene ese valor.

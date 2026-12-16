@@ -1,5 +1,8 @@
 package com.example.cielo.data
 
+import com.example.cielo.data.local.ForecastDao
+import com.example.cielo.data.local.toDomain
+import com.example.cielo.data.local.toEntity
 import com.example.cielo.data.remote.ForecastResponse
 import com.example.cielo.data.remote.GeocodingApi
 import com.example.cielo.data.remote.OpenMeteoApi
@@ -16,11 +19,22 @@ import java.util.Locale
 class OpenMeteoWeatherRepository(
     private val api: OpenMeteoApi,
     private val geocodingApi: GeocodingApi,
+    private val forecastDao: ForecastDao,
 ) : WeatherRepository {
 
+    // Room ejecuta las consultas suspend fuera del hilo principal.
+    override suspend fun getCachedForecast(): Forecast? {
+        val forecast = forecastDao.getForecast() ?: return null
+        return forecast.toDomain(forecastDao.getDays())
+    }
+
     // Retrofit ya ejecuta las funciones suspend fuera del hilo principal.
-    override suspend fun getForecast(place: Place): DataResult<Forecast> = safeApiCall {
-        api.getForecast(place.latitude, place.longitude).toDomain(place)
+    override suspend fun getForecast(place: Place): DataResult<Forecast> {
+        val result = safeApiCall { api.getForecast(place.latitude, place.longitude).toDomain(place) }
+        if (result is DataResult.Success) {
+            forecastDao.replace(result.data.toEntity(), result.data.days.map { it.toEntity() })
+        }
+        return result
     }
 
     override suspend fun findPlace(query: String): DataResult<Place?> = safeApiCall {
